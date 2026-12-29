@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/livraria}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:livraria}
+    password: ${DB_PASSWORD}
+  h2:
+    console:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${LIVRARIA_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${LIVRARIA_API_DOCS_ENABLED:true}

@@ -1,55 +1,51 @@
 package br.com.fuctura.biblioteca.models;
 
-import br.com.fuctura.biblioteca.enuns.Edicao;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
+import br.com.fuctura.biblioteca.enums.Edicao;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import java.io.Serializable;
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "livros")
+public class Livro {
 
-@Data
-@NoArgsConstructor //cria um construtor sem parâmentros
-@AllArgsConstructor // cria um construtor com todos os parâmetros
-@Entity  //indica que essa classe é uma tabela no banco de dados
-public class Livro implements Serializable {
-
-    private static final long serialVersionUID = 1L;
-
-    @Id //mostra que o id será a chave primária
-    @GeneratedValue(strategy = GenerationType.IDENTITY) //gera um id aleatório para cada livro, na ordem de cadastro
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false, length = 120)
     private String titulo;
+
+    @Column(nullable = false, length = 120)
     private String autor;
-    private String texto; // Adicionado de volta conforme o diagrama
-    private String descricao; // Mantido, se for um campo adicional
+
+    @Column(length = 2000)
+    private String texto;
+
+    @Column(length = 500)
+    private String descricao;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private Edicao edicao;
 
-    @JsonIgnore //impede que essa parte seja serializada, esconde o atributo quando envia ou recebe dados via API
-    @ManyToOne  //muitos livros ou nenhum para uma categoria
-    @JoinColumn(name = "categoria_id") //coluna que servirá como chave estrangeira, para conectar tabelas.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
-
-    // Getters e Setters são gerados automaticamente pelo Lombok (@Data)
-    // O construtor com todos os parâmetros é gerado pelo Lombok (@AllArgsConstructor)
-    // O construtor sem parâmetros é gerado pelo Lombok (@NoArgsConstructor)
-
-
-    public Livro(Integer id, String titulo, String autor, String texto, String descricao, Edicao edicao, Categoria categoria) {
-        this.id = id;
-        this.titulo = titulo;
-        this.autor = autor;
-        this.texto = texto;
-        this.descricao = descricao;
-        this.edicao = edicao;
-        this.categoria = categoria;
-    }
-
-
 }
-
-

@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-livraria}
+      POSTGRES_USER: ${POSTGRES_USER:-livraria}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - livraria-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-livraria} -d $${POSTGRES_DB:-livraria}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8080
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-livraria}
+      DB_USERNAME: ${POSTGRES_USER:-livraria}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      LIVRARIA_ADMIN_USERNAME: ${LIVRARIA_ADMIN_USERNAME:-admin}
+      LIVRARIA_ADMIN_PASSWORD: ${LIVRARIA_ADMIN_PASSWORD:?Defina LIVRARIA_ADMIN_PASSWORD no arquivo .env}
+      LIVRARIA_API_DOCS_ENABLED: ${LIVRARIA_API_DOCS_ENABLED:-true}
+    ports:
+      - "${LIVRARIA_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  livraria-db:
