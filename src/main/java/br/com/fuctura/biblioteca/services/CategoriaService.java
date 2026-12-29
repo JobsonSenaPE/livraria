@@ -1,53 +1,75 @@
 package br.com.fuctura.biblioteca.services;
 
+import br.com.fuctura.biblioteca.dtos.CategoriaRequestDTO;
+import br.com.fuctura.biblioteca.exceptions.BusinessRuleException;
+import br.com.fuctura.biblioteca.exceptions.DuplicateResourceException;
+import br.com.fuctura.biblioteca.exceptions.ResourceNotFoundException;
 import br.com.fuctura.biblioteca.models.Categoria;
 import br.com.fuctura.biblioteca.repositories.CategoriaRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import br.com.fuctura.biblioteca.repositories.LivroRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional; // Importação adicionada
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CategoriaService {
 
-    @Autowired // Manter @Autowired por enquanto, mas idealmente usar injeção via construtor com final e @RequiredArgsConstructor
-    private CategoriaRepository categoriaRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final LivroRepository livroRepository;
 
+    public CategoriaService(CategoriaRepository categoriaRepository, LivroRepository livroRepository) {
+        this.categoriaRepository = categoriaRepository;
+        this.livroRepository = livroRepository;
+    }
+
+    @Transactional(readOnly = true)
     public Categoria buscarPorId(Integer id) {
-        Optional<Categoria> cat = categoriaRepository.findById(id);
-        return cat.orElseThrow(() -> new RuntimeException("Categoria não encontrada! Id: " + id)); // Tratamento seguro
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada. Id: " + id));
     }
 
+    @Transactional(readOnly = true)
     public List<Categoria> buscarPorNome(String nome) {
-        // Este método requer que CategoriaRepository tenha findByNomeContainingIgnoreCase
-        return categoriaRepository.findByNomeContainingIgnoreCase(nome);
+        return categoriaRepository.findByNomeContainingIgnoreCaseOrderByNomeAsc(nome.trim());
     }
 
+    @Transactional(readOnly = true)
     public List<Categoria> buscarTodos() {
-        return categoriaRepository.findAll();
+        return categoriaRepository.findAll(Sort.by(Sort.Direction.ASC, "nome"));
     }
 
-    @Transactional // Adicionado para operações de escrita
-    public Categoria salvar(Categoria categoria) {
+    @Transactional
+    public Categoria salvar(CategoriaRequestDTO dto) {
+        String nome = dto.nome().trim();
+        if (categoriaRepository.existsByNomeIgnoreCase(nome)) {
+            throw new DuplicateResourceException("Já existe uma categoria com o nome '" + nome + "'.");
+        }
+        Categoria categoria = new Categoria();
+        categoria.setNome(nome);
+        categoria.setDescricao(dto.descricao().trim());
         return categoriaRepository.save(categoria);
     }
 
-    @Transactional // Adicionado para operações de escrita
-    public Categoria atualizar(Categoria categoria) {
-        // Antes de atualizar, é uma boa prática verificar se a categoria existe
-        buscarPorId(categoria.getId()); // Garante que a categoria existe antes de salvar
+    @Transactional
+    public Categoria atualizar(Integer id, CategoriaRequestDTO dto) {
+        Categoria categoria = buscarPorId(id);
+        String nome = dto.nome().trim();
+        if (categoriaRepository.existsByNomeIgnoreCaseAndIdNot(nome, id)) {
+            throw new DuplicateResourceException("Já existe uma categoria com o nome '" + nome + "'.");
+        }
+        categoria.setNome(nome);
+        categoria.setDescricao(dto.descricao().trim());
         return categoriaRepository.save(categoria);
     }
 
-    @Transactional // Adicionado para operações de escrita
+    @Transactional
     public void deletar(Integer id) {
-        buscarPorId(id); // Garante que a categoria existe antes de deletar
-        categoriaRepository.deleteById(id); // Correção: chamar deleteById
-    }
-
-    public Categoria findById(Integer id) {
-        return categoriaRepository.findById(id).orElseThrow(() -> new RuntimeException("Categoria não encontrada! Id: " + id));
+        buscarPorId(id);
+        if (livroRepository.existsByCategoriaId(id)) {
+            throw new BusinessRuleException("Não é possível excluir uma categoria que possui livros.");
+        }
+        categoriaRepository.deleteById(id);
     }
 }

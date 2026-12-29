@@ -1,41 +1,45 @@
 package br.com.fuctura.biblioteca.models;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-
 @Entity
-public class Categoria implements Serializable {
+@Table(name = "categorias")
+public class Categoria {
 
-    private static final long serialVersionUID = 1L;
-
-    @Id //indica que essa é a chave primária da tabela
-    @GeneratedValue(strategy = GenerationType.IDENTITY) //gera um is automatico
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-     @Column(unique = true)
+    @Column(nullable = false, unique = true, length = 50)
     private String nome;
-    private String descricao; //ok
 
-    @OneToMany(mappedBy = "categoria") //uma categoria para nenhum ou muitos livros - livro vai ser mapeado por alguma categoria.
-                                       // livro não pode exitir sem uma categoria.
-    private List<Livro> livros = new ArrayList<>(); //se não inicializar, seria uma lista nula (pointexception);
+    @Column(nullable = false, length = 255)
+    private String descricao;
 
+    @OneToMany(mappedBy = "categoria", fetch = FetchType.LAZY)
+    private List<Livro> livros = new ArrayList<>();
 
-      public Categoria(Integer id, String nome, String descricao){
-          this.id = id;
-          this.nome = nome;
-          this.descricao = descricao;
-
-      }
-       }
+    public Categoria(Integer id, String nome, String descricao) {
+        this.id = id;
+        this.nome = nome;
+        this.descricao = descricao;
+    }
+}

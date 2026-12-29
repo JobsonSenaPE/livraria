@@ -2,14 +2,11 @@ package br.com.fuctura.biblioteca.repositories;
 
 import br.com.fuctura.biblioteca.models.Categoria;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Repository
 public interface CategoriaRepository extends JpaRepository<Categoria, Integer> {
-
-    //@Query("SELECT c FROM Categoria c WHERE LOWER(c.nome) LIKE LOWER(CONCAT('%', :nome, '%'))")
-    List<Categoria> findByNomeContainingIgnoreCase(String nome);
+    List<Categoria> findByNomeContainingIgnoreCaseOrderByNomeAsc(String nome);
+    boolean existsByNomeIgnoreCase(String nome);
+    boolean existsByNomeIgnoreCaseAndIdNot(String nome, Integer id);
 }
